@@ -9,6 +9,7 @@ from pathlib import Path
 import streamlit as st
 
 from extractor import extract_checklist
+from llm_extractor import extract_checklist_llm, llm_available
 
 SAVE_FILE = Path(__file__).with_name("checklist.json")
 
@@ -21,8 +22,22 @@ st.write(
 
 email_text = st.text_area("Email text", height=220, placeholder="Paste the email here...")
 
+mode = st.radio(
+    "Extraction mode",
+    ["Rule-based (no API key needed)", "LLM (needs OPENAI_API_KEY)"],
+    horizontal=True,
+)
+if mode.startswith("LLM") and not llm_available():
+    st.info(
+        "No OPENAI_API_KEY found in the environment, so LLM mode will "
+        "automatically fall back to the rule-based extractor."
+    )
+
 if st.button("Make my checklist", type="primary"):
-    items = extract_checklist(email_text)
+    if mode.startswith("LLM"):
+        items = extract_checklist_llm(email_text)
+    else:
+        items = extract_checklist(email_text)
     st.session_state["items"] = [item.to_dict() for item in items]
     if not items:
         st.info("No clear actions found. Try pasting the full email, including any deadlines.")

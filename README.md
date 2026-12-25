@@ -1,34 +1,84 @@
 # Dubai Move Assistant
 
-A first AI-app prototype: paste a university or finance email, and get back a checklist of actions, deadlines and documents.
+Paste a university or finance email, and get back a checklist of actions, deadlines and documents — powered by rules, or by an LLM.
 
-## Run it
+Built by [Santhosh S](https://github.com/Santhoshsrm) · [LinkedIn](https://www.linkedin.com/in/santhosh-s-b23a40298)
+
+## What it does
+
+Students moving abroad get long emails full of actions ("upload your passport copy by...", "pay the deposit before..."). This app turns that wall of text into a tickable checklist with deadlines and required documents, which you can save to `checklist.json`.
+
+## Features
+
+- **Two extraction engines, one data shape**
+  - *Rule-based mode* — clear, testable rules; runs instantly with no API key.
+  - *LLM mode* — calls any OpenAI-compatible chat API and returns the exact same `ChecklistItem` shape (task, deadline, document).
+- **Graceful fallback** — if no API key is set or the LLM request fails, the app automatically falls back to rule-based extraction instead of crashing.
+- **No hardcoded secrets** — the API key is read only from the `OPENAI_API_KEY` environment variable.
+- Tick items off and save your checklist.
+
+## Architecture
+
+```
+app.py             Streamlit UI: paste email, choose mode, tick & save
+extractor.py       Rule-based engine -> list[ChecklistItem]
+llm_extractor.py   LLM engine (OpenAI-compatible) -> list[ChecklistItem],
+                   with automatic fallback to extractor.py
+test_extractor.py / test_llm_extractor.py   Tests for both engines
+sample_email.txt   Example email to try
+```
+
+The key design lesson: **design the data shape first, then swap in the model.** Both engines return `ChecklistItem(task, deadline, document, done)`, so the interface never changes when the engine does.
+
+## Setup
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Then paste the text from `sample_email.txt` into the app and click **Make my checklist**.
+Then paste the text from `sample_email.txt` and click **Make my checklist**.
 
-## Test the extraction logic
+### Enabling LLM mode (optional)
+
+```bash
+export OPENAI_API_KEY="your-key-here"        # required for LLM mode
+export OPENAI_MODEL="gpt-4o-mini"            # optional, this is the default
+export OPENAI_BASE_URL="https://api.openai.com/v1"  # optional; any OpenAI-compatible endpoint
+streamlit run app.py
+```
+
+Choose **LLM** in the Extraction mode switch. Without a key, LLM mode falls back to rules and tells you so.
+
+## Example
+
+Input (`sample_email.txt`):
+
+```text
+Please upload your passport copy by 10 January 2027.
+You must pay the accommodation deposit before 2027-01-20.
+Please bring your offer letter when you register.
+```
+
+Output checklist:
+
+- ☐ Upload your passport copy *(deadline: 10 January 2027, document: passport)*
+- ☐ Pay the accommodation deposit *(deadline: 2027-01-20, document: accommodation)*
+- ☐ Bring your offer letter when you register *(document: offer letter)*
+
+## Tests
 
 ```bash
 pytest
 ```
 
-## How it works
+Tests cover rule-based extraction, LLM JSON parsing (including code-fenced replies), and the no-API-key fallback.
 
-- `extractor.py` contains the core logic. This starter version uses clear rules, so it runs with no API key and is easy to understand and test.
-- `app.py` is the Streamlit interface: paste text in, tick items off, save the checklist to `checklist.json`.
-- `test_extractor.py` checks that actions, deadlines and documents are pulled out correctly.
+## Tech stack
 
-## Next step: make it a real AI feature
+Python · Streamlit · OpenAI-compatible LLM APIs (via standard-library `urllib`, no extra SDK needed)
 
-Replace the rules in `extract_checklist` with an LLM API call that returns the same `ChecklistItem` shape (task, deadline, document). Because the app only depends on that shape, the interface will not need to change. That is the key product lesson here: design the data shape first, then swap in the model.
+## Author
 
-Good follow-on improvements:
-
-1. Handle messy real emails and missing deadlines gracefully.
-2. Add a confidence flag when a deadline is unclear instead of guessing.
-3. Let the user edit an extracted item before saving.
+Santhosh S — B.Tech Artificial Intelligence, SRM '25, building AI apps and products.
+GitHub: https://github.com/Santhoshsrm · LinkedIn: https://www.linkedin.com/in/santhosh-s-b23a40298
