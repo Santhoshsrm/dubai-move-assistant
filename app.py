@@ -1,0 +1,47 @@
+"""Dubai Move Assistant -- starter version.
+
+Run with:  streamlit run app.py
+"""
+
+import json
+from pathlib import Path
+
+import streamlit as st
+
+from extractor import extract_checklist
+
+SAVE_FILE = Path(__file__).with_name("checklist.json")
+
+st.set_page_config(page_title="Dubai Move Assistant", page_icon="🧳")
+st.title("🧳 Dubai Move Assistant")
+st.write(
+    "Paste a university or finance email below. "
+    "I will pull out the actions, deadlines and documents as a checklist."
+)
+
+email_text = st.text_area("Email text", height=220, placeholder="Paste the email here...")
+
+if st.button("Make my checklist", type="primary"):
+    items = extract_checklist(email_text)
+    st.session_state["items"] = [item.to_dict() for item in items]
+    if not items:
+        st.info("No clear actions found. Try pasting the full email, including any deadlines.")
+
+items = st.session_state.get("items", [])
+
+if items:
+    st.subheader("Your checklist")
+    for index, item in enumerate(items):
+        label = item["task"]
+        extras = []
+        if item.get("deadline"):
+            extras.append(f"deadline: {item['deadline']}")
+        if item.get("document"):
+            extras.append(f"document: {item['document']}")
+        if extras:
+            label += "  (" + ", ".join(extras) + ")"
+        item["done"] = st.checkbox(label, value=item.get("done", False), key=f"item-{index}")
+
+    if st.button("Save checklist"):
+        SAVE_FILE.write_text(json.dumps(items, indent=2), encoding="utf-8")
+        st.success(f"Saved {len(items)} item(s) to checklist.json")
