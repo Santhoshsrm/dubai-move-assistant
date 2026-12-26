@@ -89,3 +89,61 @@ def extract_checklist(text: str) -> list[ChecklistItem]:
         )
 
     return items
+
+
+from datetime import date, datetime
+
+_DEADLINE_FORMATS = ("%d %B %Y", "%Y-%m-%d", "%d/%m/%Y", "%d/%m/%y")
+
+
+def parse_deadline(deadline: str | None, today: date | None = None) -> date | None:
+    """Parse an extracted deadline string into a date, or None if unparseable.
+
+    Handles "10 January 2027", "2027-01-20" and day-first "20/01/2027".
+    A deadline without a year ("10 January") means the next occurrence of
+    that day, so a January deadline read in December rolls to next year.
+    """
+    if not deadline:
+        return None
+    text = deadline.strip()
+    for fmt in _DEADLINE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    try:
+        parsed = datetime.strptime(text, "%d %B").date()
+    except ValueError:
+        return None
+    today = today or date.today()
+    candidate = parsed.replace(year=today.year)
+    if candidate < today:
+        candidate = candidate.replace(year=today.year + 1)
+    return candidate
+
+
+def urgency_label(deadline: str | None, today: date | None = None) -> str:
+    """Human label: overdue / due today / due in N days / no deadline."""
+    parsed = parse_deadline(deadline, today=today)
+    if parsed is None:
+        return "no deadline"
+    days = (parsed - (today or date.today())).days
+    if days < 0:
+        return f"overdue by {-days} day{'s' if days != -1 else ''}"
+    if days == 0:
+        return "due today"
+    if days == 1:
+        return "due tomorrow"
+    return f"due in {days} days"
+
+
+def sort_by_deadline(items: list[ChecklistItem], today: date | None = None) -> list[ChecklistItem]:
+    """Earliest deadline first; items without a parseable deadline go last.
+
+    The sort is stable, so items sharing a deadline keep email order.
+    """
+    def key(item: ChecklistItem):
+        parsed = parse_deadline(item.deadline, today=today)
+        return (parsed is None, parsed or date.max)
+
+    return sorted(items, key=key)

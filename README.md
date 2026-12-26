@@ -15,6 +15,9 @@ Students moving abroad get long emails full of actions ("upload your passport co
   - *LLM mode* — calls any OpenAI-compatible chat API and returns the exact same `ChecklistItem` shape (task, deadline, document).
 - **Graceful fallback** — if no API key is set or the LLM request fails, the app automatically falls back to rule-based extraction instead of crashing.
 - **No hardcoded secrets** — the API key is read only from the `OPENAI_API_KEY` environment variable.
+- **Deadline urgency** — the checklist is sorted earliest-deadline first and
+  each item is labelled *overdue*, *due today/tomorrow* or *due in N days*.
+  Deadlines without a year roll forward to their next occurrence.
 - Tick items off and save your checklist.
 
 ## Architecture
@@ -72,7 +75,7 @@ Output checklist:
 pytest
 ```
 
-Tests cover rule-based extraction, LLM JSON parsing (including code-fenced replies), and the no-API-key fallback.
+Tests cover rule-based extraction, deadline parsing/urgency/sorting, LLM JSON parsing (including code-fenced replies), and the no-API-key fallback.
 
 ## Tech stack
 

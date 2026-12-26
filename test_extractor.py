@@ -24,3 +24,41 @@ def test_extracts_actions_deadlines_and_documents():
 
 def test_ignores_non_action_lines():
     assert extract_checklist("We look forward to welcoming you.") == []
+
+
+from datetime import date
+
+from extractor import parse_deadline, sort_by_deadline, urgency_label
+
+TODAY = date(2026, 12, 26)
+
+
+def test_parse_deadline_formats():
+    assert parse_deadline("10 January 2027") == date(2027, 1, 10)
+    assert parse_deadline("2027-01-20") == date(2027, 1, 20)
+    assert parse_deadline("20/01/2027") == date(2027, 1, 20)
+    assert parse_deadline(None) is None
+    assert parse_deadline("soon") is None
+
+
+def test_parse_deadline_without_year_rolls_forward():
+    assert parse_deadline("10 January", today=TODAY) == date(2027, 1, 10)
+    assert parse_deadline("31 December", today=TODAY) == date(2026, 12, 31)
+
+
+def test_urgency_labels():
+    assert urgency_label("2026-12-20", today=TODAY) == "overdue by 6 days"
+    assert urgency_label("2026-12-26", today=TODAY) == "due today"
+    assert urgency_label("2026-12-27", today=TODAY) == "due tomorrow"
+    assert urgency_label("10 January 2027", today=TODAY) == "due in 15 days"
+    assert urgency_label(None, today=TODAY) == "no deadline"
+
+
+def test_sort_by_deadline_puts_earliest_first_and_no_deadline_last():
+    items = extract_checklist(SAMPLE)
+    ordered = sort_by_deadline(items, today=TODAY)
+    assert [item.deadline for item in ordered] == [
+        "10 January 2027",
+        "2027-01-20",
+        None,
+    ]

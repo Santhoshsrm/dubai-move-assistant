@@ -8,7 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from extractor import extract_checklist
+from extractor import extract_checklist, sort_by_deadline, urgency_label
 from llm_extractor import extract_checklist_llm, llm_available
 
 SAVE_FILE = Path(__file__).with_name("checklist.json")
@@ -38,7 +38,7 @@ if st.button("Make my checklist", type="primary"):
         items = extract_checklist_llm(email_text)
     else:
         items = extract_checklist(email_text)
-    st.session_state["items"] = [item.to_dict() for item in items]
+    st.session_state["items"] = [item.to_dict() for item in sort_by_deadline(items)]
     if not items:
         st.info("No clear actions found. Try pasting the full email, including any deadlines.")
 
@@ -50,7 +50,7 @@ if items:
         label = item["task"]
         extras = []
         if item.get("deadline"):
-            extras.append(f"deadline: {item['deadline']}")
+            extras.append(f"deadline: {item['deadline']} ({urgency_label(item['deadline'])})")
         if item.get("document"):
             extras.append(f"document: {item['document']}")
         if extras:
