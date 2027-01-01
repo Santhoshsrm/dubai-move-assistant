@@ -19,6 +19,10 @@ Students moving abroad get long emails full of actions ("upload your passport co
   each item is labelled *overdue*, *due today/tomorrow* or *due in N days*.
   Deadlines without a year roll forward to their next occurrence.
 - Tick items off and save your checklist.
+- **Markdown export** — download the checklist as a portable `.md` file
+  (earliest deadline first, `[x]` for done items, urgency + document kept
+  on each line) for GitHub, Notion or your notes app, with a one-line
+  progress summary (`2 of 5 done (40%)`).
 
 ## Architecture
 

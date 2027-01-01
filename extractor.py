@@ -147,3 +147,39 @@ def sort_by_deadline(items: list[ChecklistItem], today: date | None = None) -> l
         return (parsed is None, parsed or date.max)
 
     return sorted(items, key=key)
+
+
+def progress_summary(items: list[ChecklistItem]) -> str:
+    """One-line progress, e.g. '2 of 5 done (40%)'. Empty list -> 'No items yet.'"""
+    if not items:
+        return "No items yet."
+    done = sum(1 for item in items if item.done)
+    percent = round(done * 100 / len(items))
+    return f"{done} of {len(items)} done ({percent}%)"
+
+
+def checklist_to_markdown(
+    items: list[ChecklistItem],
+    title: str = "Dubai Move Checklist",
+    today: date | None = None,
+) -> str:
+    """Render the checklist as portable Markdown (GitHub/Notion/notes friendly).
+
+    Items are sorted earliest-deadline first, ticked items use [x], and each
+    line keeps its deadline urgency and required document so the exported
+    file stays useful outside the app.
+    """
+    lines = [f"# {title}", "", f"Progress: {progress_summary(items)}", ""]
+    if not items:
+        lines.append("_No checklist items yet._")
+        return "\n".join(lines) + "\n"
+    for item in sort_by_deadline(items, today=today):
+        box = "x" if item.done else " "
+        extras = []
+        if item.deadline:
+            extras.append(f"deadline: {item.deadline} ({urgency_label(item.deadline, today=today)})")
+        if item.document:
+            extras.append(f"document: {item.document}")
+        suffix = " — " + "; ".join(extras) if extras else ""
+        lines.append(f"- [{box}] {item.task}{suffix}")
+    return "\n".join(lines) + "\n"

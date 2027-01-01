@@ -8,7 +8,14 @@ from pathlib import Path
 
 import streamlit as st
 
-from extractor import extract_checklist, sort_by_deadline, urgency_label
+from extractor import (
+    ChecklistItem,
+    checklist_to_markdown,
+    extract_checklist,
+    progress_summary,
+    sort_by_deadline,
+    urgency_label,
+)
 from llm_extractor import extract_checklist_llm, llm_available
 
 SAVE_FILE = Path(__file__).with_name("checklist.json")
@@ -57,6 +64,16 @@ if items:
             label += "  (" + ", ".join(extras) + ")"
         item["done"] = st.checkbox(label, value=item.get("done", False), key=f"item-{index}")
 
+    checklist_items = [ChecklistItem(**item) for item in items]
+    st.caption(progress_summary(checklist_items))
+
     if st.button("Save checklist"):
         SAVE_FILE.write_text(json.dumps(items, indent=2), encoding="utf-8")
         st.success(f"Saved {len(items)} item(s) to checklist.json")
+
+    st.download_button(
+        "Download checklist (.md)",
+        data=checklist_to_markdown(checklist_items),
+        file_name="dubai-move-checklist.md",
+        mime="text/markdown",
+    )

@@ -62,3 +62,31 @@ def test_sort_by_deadline_puts_earliest_first_and_no_deadline_last():
         "2027-01-20",
         None,
     ]
+
+
+from extractor import ChecklistItem, checklist_to_markdown, progress_summary
+
+
+def test_progress_summary_counts_done_items():
+    items = [ChecklistItem("A", done=True), ChecklistItem("B"), ChecklistItem("C")]
+    assert progress_summary(items) == "1 of 3 done (33%)"
+    assert progress_summary([]) == "No items yet."
+
+
+def test_checklist_to_markdown_sorts_and_marks_done():
+    items = [
+        ChecklistItem("Pay deposit", deadline="2027-01-20", document="accommodation"),
+        ChecklistItem("Upload passport", deadline="10 January 2027", document="passport", done=True),
+        ChecklistItem("Bring offer letter", document="offer letter"),
+    ]
+    md = checklist_to_markdown(items, today=TODAY)
+    assert md.startswith("# Dubai Move Checklist")
+    assert "Progress: 1 of 3 done (33%)" in md
+    # Earliest deadline first, ticked item uses [x], no-deadline item last.
+    assert md.index("Upload passport") < md.index("Pay deposit") < md.index("Bring offer letter")
+    assert "- [x] Upload passport" in md
+    assert "document: passport" in md
+
+
+def test_checklist_to_markdown_empty():
+    assert "_No checklist items yet._" in checklist_to_markdown([])
